@@ -4,6 +4,10 @@ source "https://rubygems.org"
 
 gemspec
 
+gem "puma", "~> 7.1"
+gem "rackup", "~> 2.2"
+gem "sinatra", "~> 4.1"
+
 group :development do
   gem "activesupport", ">= 7.1"
   gem "cgi"

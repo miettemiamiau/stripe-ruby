@@ -2,6 +2,9 @@
 /Gemfile.lock
 .rvmrc
 Gemfile.lock
+.env
+.env.*
+!.env.example
 tags
 /.bundle/
 coverage/
