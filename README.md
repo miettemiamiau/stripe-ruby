@@ -379,6 +379,40 @@ resp = client.raw_request(:post, "/v1/beta_endpoint", params: {param: 123}, opts
 deserialized_resp = client.deserialize(resp.http_body)
 ```
 
+## Secure account-token app
+
+The example app in `app/account_token_app.rb` provides a server-side form for creating V2 account tokens and accounts. It does not persist submitted account details. The Stripe token ID stays server-side; only a random record ID and the token's `used` boolean are emitted as an event to a local EVM chain. The app rejects non-loopback RPC endpoints and any chain other than chain ID `31337`.
+
+Install [Foundry](https://getfoundry.sh/) and start its local Anvil chain:
+
+```sh
+anvil --chain-id 31337
+```
+
+In another terminal, deploy the status registry using one of Anvil's printed local-only accounts. Use that same account's address for `TOKEN_STATUS_FROM` in `.env` so the app is authorized as the contract owner:
+
+```sh
+forge create contracts/TokenStatusRegistry.sol:TokenStatusRegistry \
+  --rpc-url http://127.0.0.1:8545 \
+  --private-key "$TOKEN_STATUS_DEPLOYER_KEY" \
+  --broadcast
+```
+
+Copy the printed contract address into `.env`. Never use Anvil's test keys, this contract, or the local chain for real funds or production records.
+
+Copy `.env.example` to `.env`, set sandbox Stripe keys, a session secret with at least 64 random characters, the deployed local contract address, and optionally the local writer address. `.env` is ignored by git. Load the variables, then start the app bound to loopback:
+
+```sh
+chmod 600 .env
+bundle install
+set -a
+source .env
+set +a
+bundle exec rackup config.ru -s puma -o 127.0.0.1 -p 9292
+```
+
+Open `http://127.0.0.1:9292`. The browser never receives the Stripe secret key or token ID; the app uses CSRF protection, secure cookie flags, and restrictive response headers. Production mode requires HTTPS and secure cookies. Configure TLS at a trusted reverse proxy; use a secrets manager rather than a plaintext `.env` file in production, and do not expose the app or local chain RPC publicly. The chain event is visible to chain participants and contains only the random record ID and `used` boolean.
+
 ## Support
 
 New features and bug fixes are released on the latest major version of the Stripe Ruby library. If you are on an older major version, we recommend that you upgrade to the latest in order to use the new features and bug fixes including those for security vulnerabilities. Older major versions of the package will continue to be available for use, but will not be receiving any updates.
